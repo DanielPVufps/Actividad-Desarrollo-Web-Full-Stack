@@ -1,26 +1,89 @@
 from rest_framework import viewsets
-from .models import Student, Instructor, Vehicle, Course, Enrollment, Lesson
-from .serializers import (
-    StudentSerializer, InstructorSerializer, VehicleSerializer,
-    CourseSerializer, EnrollmentSerializer, LessonSerializer
+
+from .models import (
+    Student,
+    Instructor,
+    Vehicle,
+    Course,
+    Enrollment,
+    Lesson
 )
 
+from .serializers import (
+    StudentSerializer,
+    InstructorSerializer,
+    VehicleSerializer,
+    CourseSerializer,
+    EnrollmentSerializer,
+    LessonSerializer
+)
+
+
 class StudentViewSet(viewsets.ModelViewSet):
+
     queryset = Student.objects.all()
+
     serializer_class = StudentSerializer
-    search_fields = ['first_name', 'last_name', 'email']
-    ordering_fields = ['created_at', 'first_name', 'last_name']
+
+    search_fields = [
+        'first_name',
+        'last_name',
+        'email'
+    ]
+
+    ordering_fields = [
+        'created_at',
+        'first_name',
+        'last_name'
+    ]
+
 
 class InstructorViewSet(viewsets.ModelViewSet):
-    pass
+
+    queryset = Instructor.objects.all()
+
+    serializer_class = InstructorSerializer
+
 
 class VehicleViewSet(viewsets.ModelViewSet):
-    pass
+
+    queryset = Vehicle.objects.all()
+
+    serializer_class = VehicleSerializer
+
 
 class CourseViewSet(viewsets.ModelViewSet):
-    pass
+
+    queryset = Course.objects.all()
+
+    serializer_class = CourseSerializer
+
+    filterset_fields = [
+        'level',
+        'is_active'
+    ]
+
+    search_fields = [
+        'name',
+        'description'
+    ]
+
+    ordering_fields = [
+        'price',
+        'duration_hours',
+        'created_at'
+    ]
+
+
 class EnrollmentViewSet(viewsets.ModelViewSet):
-    pass
+
+    queryset = Enrollment.objects.all()
+
+    serializer_class = EnrollmentSerializer
+
 
 class LessonViewSet(viewsets.ModelViewSet):
-    pass
+
+    queryset = Lesson.objects.all()
+
+    serializer_class = LessonSerializer

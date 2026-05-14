@@ -1,14 +1,26 @@
-from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+
 from .views import (
-    StudentViewSet, InstructorViewSet, VehicleViewSet,
-    CourseViewSet, EnrollmentViewSet, LessonViewSet
+    StudentViewSet,
+    InstructorViewSet,
+    VehicleViewSet,
+    CourseViewSet,
+    EnrollmentViewSet,
+    LessonViewSet
 )
 
 router = DefaultRouter()
-router.register(r'students', StudentViewSet, basename='student')
-# TODO: Register the other viewsets
 
-urlpatterns = [
-    path('', include(router.urls)),
-]
+router.register(r'students', StudentViewSet)
+
+router.register(r'instructors', InstructorViewSet)
+
+router.register(r'vehicles', VehicleViewSet)
+
+router.register(r'courses', CourseViewSet)
+
+router.register(r'enrollments', EnrollmentViewSet)
+
+router.register(r'lessons', LessonViewSet)
+
+urlpatterns = router.urls
