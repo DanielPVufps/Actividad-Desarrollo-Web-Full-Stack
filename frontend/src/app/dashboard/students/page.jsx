@@ -1,188 +1,362 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { studentsService } from "@/services/students.service";
-
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
-
-const studentSchema = z.object({
-  first_name: z.string().min(1, "El nombre es requerido"),
-  last_name: z.string().min(1, "El apellido es requerido"),
-  email: z.string().email("Correo electrónico inválido"),
-  phone: z.string().min(1, "El teléfono es requerido"),
-});
+import UploadPictureModal from "@/components/students/UploadPictureModal";
 
 export default function StudentsPage() {
-  const [students, setStudents] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(studentSchema),
+  const [students, setStudents] = useState([]);
+
+  const [formData, setFormData] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    phone: "",
   });
 
+  const [selectedStudent, setSelectedStudent] = useState(null);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   const loadStudents = async () => {
+
     try {
-      setIsLoading(true);
-      const data = await studentsService.getStudents();
-      setStudents(data);
-    } catch (err) {
-      setError("Error al cargar los estudiantes. Verifica la conexión con el servidor.");
-    } finally {
-      setIsLoading(false);
+
+      const response = await studentsService.getAll();
+
+      setStudents(response.data);
+
+    } catch (error) {
+
+      console.error(error);
+
     }
   };
 
   useEffect(() => {
+
     loadStudents();
+
   }, []);
 
-  const onSubmit = async (data) => {
+  const handleChange = (e) => {
+
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+
+  };
+
+  const handleSubmit = async (e) => {
+
+    e.preventDefault();
+
     try {
-      setError("");
-      setSuccess("");
-      await studentsService.createStudent(data);
-      setSuccess("Estudiante creado exitosamente");
-      reset();
+
+      await studentsService.create(formData);
+
+      setFormData({
+        first_name: "",
+        last_name: "",
+        email: "",
+        phone: "",
+      });
+
       loadStudents();
-    } catch (err) {
-      setError(err.response?.data?.detail || "Error al crear el estudiante. Es posible que el correo ya exista.");
+
+    } catch (error) {
+
+      console.error(error);
+
     }
   };
 
+  const openUploadModal = (student) => {
+
+    setSelectedStudent(student);
+
+    setIsModalOpen(true);
+
+  };
+
+  const closeUploadModal = () => {
+
+    setSelectedStudent(null);
+
+    setIsModalOpen(false);
+
+  };
+
+  const handleUploadSuccess = () => {
+
+    loadStudents();
+
+    closeUploadModal();
+
+  };
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Estudiantes</h1>
-        <p className="text-gray-500 mt-2">Gestiona el registro de estudiantes.</p>
-      </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="md:col-span-1">
-          <Card>
-            <CardHeader>
-              <CardTitle>Registrar nuevo</CardTitle>
-              <CardDescription>Añade un nuevo estudiante al sistema.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="first_name">Nombre</Label>
-                  <Input id="first_name" {...register("first_name")} />
-                  {errors.first_name && (
-                    <p className="text-sm text-red-500">{errors.first_name.message}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="last_name">Apellido</Label>
-                  <Input id="last_name" {...register("last_name")} />
-                  {errors.last_name && (
-                    <p className="text-sm text-red-500">{errors.last_name.message}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Correo electrónico</Label>
-                  <Input id="email" type="email" {...register("email")} />
-                  {errors.email && (
-                    <p className="text-sm text-red-500">{errors.email.message}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Teléfono</Label>
-                  <Input id="phone" {...register("phone")} />
-                  {errors.phone && (
-                    <p className="text-sm text-red-500">{errors.phone.message}</p>
-                  )}
-                </div>
-                
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting ? "Guardando..." : "Guardar Estudiante"}
-                </Button>
-              </form>
+    <div className="min-h-screen bg-gray-100">
 
-              {error && (
-                <Alert variant="destructive" className="mt-4">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Error</AlertTitle>
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
+      <header className="bg-white border-b shadow-sm">
 
-              {success && (
-                <Alert className="mt-4 border-green-500 text-green-700">
-                  <CheckCircle2 className="h-4 w-4" color="green" />
-                  <AlertTitle>Éxito</AlertTitle>
-                  <AlertDescription>{success}</AlertDescription>
-                </Alert>
-              )}
-            </CardContent>
-          </Card>
+        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+
+          <div>
+
+            <h1 className="text-3xl font-bold">
+              AutoSchool
+            </h1>
+
+            <p className="text-gray-500">
+              Sistema de gestión académica
+            </p>
+
+          </div>
+
+          <button className="bg-red-500 hover:bg-red-600 text-white px-5 py-2 rounded-xl">
+            Cerrar sesión
+          </button>
+
         </div>
 
-        <div className="md:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Listado de Estudiantes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <p className="text-center text-gray-500 py-4">Cargando estudiantes...</p>
-              ) : students.length === 0 ? (
-                <p className="text-center text-gray-500 py-4">No hay estudiantes registrados.</p>
-              ) : (
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Nombre</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Teléfono</TableHead>
-                        <TableHead>Fecha Registro</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {students.map((student) => (
-                        <TableRow key={student.id}>
-                          <TableCell className="font-medium">
-                            {student.first_name} {student.last_name}
-                          </TableCell>
-                          <TableCell>{student.email}</TableCell>
-                          <TableCell>{student.phone}</TableCell>
-                          <TableCell>
-                            {new Date(student.created_at).toLocaleDateString()}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+      </header>
+
+      <main className="max-w-7xl mx-auto p-8">
+
+        <div className="mb-10">
+
+          <h2 className="text-5xl font-bold mb-2">
+            Gestión de Estudiantes
+          </h2>
+
+          <p className="text-gray-600 text-lg">
+            Administra estudiantes y sus fotos de perfil
+          </p>
+
         </div>
-      </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+          <div className="bg-white rounded-3xl shadow-md border p-8">
+
+            <h3 className="text-2xl font-bold mb-2">
+              Crear estudiante
+            </h3>
+
+            <p className="text-gray-500 mb-8">
+              Registra nuevos estudiantes en el sistema
+            </p>
+
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-5"
+            >
+
+              <div>
+
+                <label className="block mb-2 font-semibold">
+                  Nombre
+                </label>
+
+                <input
+                  type="text"
+                  name="first_name"
+                  value={formData.first_name}
+                  onChange={handleChange}
+                  className="w-full border rounded-2xl px-4 py-3 outline-none focus:ring-2 focus:ring-black"
+                  required
+                />
+
+              </div>
+
+              <div>
+
+                <label className="block mb-2 font-semibold">
+                  Apellido
+                </label>
+
+                <input
+                  type="text"
+                  name="last_name"
+                  value={formData.last_name}
+                  onChange={handleChange}
+                  className="w-full border rounded-2xl px-4 py-3 outline-none focus:ring-2 focus:ring-black"
+                  required
+                />
+
+              </div>
+
+              <div>
+
+                <label className="block mb-2 font-semibold">
+                  Email
+                </label>
+
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="w-full border rounded-2xl px-4 py-3 outline-none focus:ring-2 focus:ring-black"
+                  required
+                />
+
+              </div>
+
+              <div>
+
+                <label className="block mb-2 font-semibold">
+                  Teléfono
+                </label>
+
+                <input
+                  type="text"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  className="w-full border rounded-2xl px-4 py-3 outline-none focus:ring-2 focus:ring-black"
+                />
+
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-black hover:bg-gray-800 text-white py-4 rounded-2xl font-bold text-lg transition"
+              >
+                Guardar estudiante
+              </button>
+
+            </form>
+
+          </div>
+
+          <div className="lg:col-span-2 bg-white rounded-3xl shadow-md border p-8 overflow-auto">
+
+            <div className="flex justify-between items-center mb-8">
+
+              <div>
+
+                <h3 className="text-2xl font-bold">
+                  Lista de estudiantes
+                </h3>
+
+                <p className="text-gray-500">
+                  Gestiona fotos y datos de estudiantes
+                </p>
+
+              </div>
+
+            </div>
+
+            <table className="w-full">
+
+              <thead>
+
+                <tr className="border-b bg-gray-50">
+
+                  <th className="text-left p-4">
+                    Foto
+                  </th>
+
+                  <th className="text-left p-4">
+                    Nombre
+                  </th>
+
+                  <th className="text-left p-4">
+                    Email
+                  </th>
+
+                  <th className="text-left p-4">
+                    Teléfono
+                  </th>
+
+                  <th className="text-left p-4">
+                    Acciones
+                  </th>
+
+                </tr>
+
+              </thead>
+
+              <tbody>
+
+                {students.map((student) => (
+
+                  <tr
+                    key={student.id}
+                    className="border-b hover:bg-gray-50 transition"
+                  >
+
+                    <td className="p-4">
+
+                      <img
+                        src={
+                          student.profile_picture
+                            ? student.profile_picture.startsWith("http")
+                              ? student.profile_picture
+                              : `http://127.0.0.1:8000${student.profile_picture}`
+                            : "https://via.placeholder.com/60"
+                        }
+                        alt="foto"
+                        className="w-16 h-16 rounded-full object-cover border-2 border-gray-200"
+                      />
+
+                    </td>
+
+                    <td className="p-4 font-semibold">
+
+                      {student.first_name} {student.last_name}
+
+                    </td>
+
+                    <td className="p-4">
+                      {student.email}
+                    </td>
+
+                    <td className="p-4">
+                      {student.phone}
+                    </td>
+
+                    <td className="p-4">
+
+                      <button
+                        onClick={() => openUploadModal(student)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl font-semibold transition"
+                      >
+                        Subir Foto
+                      </button>
+
+                    </td>
+
+                  </tr>
+
+                ))}
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+      </main>
+
+      {isModalOpen && selectedStudent && (
+
+        <UploadPictureModal
+          student={selectedStudent}
+          onClose={closeUploadModal}
+          onSuccess={handleUploadSuccess}
+        />
+
+      )}
+
     </div>
+
   );
 }

@@ -1,13 +1,26 @@
-import { api } from '@/lib/api';
+import { api } from "@/lib/api";
 
 export const studentsService = {
-  getStudents: async () => {
-    const response = await api.get('/students/');
-    return response.data.results || response.data;
+
+  getAll: async () => {
+    return await api.get("/students/");
   },
 
-  createStudent: async (data) => {
-    const response = await api.post('/students/', data);
-    return response.data;
+  create: async (data) => {
+    return await api.post("/students/", data);
   },
+
+  uploadPicture: async (studentId, formData) => {
+
+    return await api.patch(
+      `/students/${studentId}/`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+  },
+
 };

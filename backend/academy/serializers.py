@@ -1,20 +1,46 @@
 from rest_framework import serializers
-from .models import Student, Instructor, Vehicle, Course, Enrollment, Lesson
+
+from .models import (
+    Student,
+    Instructor,
+    Vehicle,
+    Course,
+    Enrollment,
+    Lesson
+)
+
 
 class StudentSerializer(serializers.ModelSerializer):
+
+    profile_picture = serializers.ImageField(
+        required=False
+    )
+
     class Meta:
         model = Student
         fields = '__all__'
 
+
+class StudentPictureSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Student
+        fields = ['id', 'profile_picture']
+
+
 class InstructorSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = Instructor
         fields = '__all__'
 
+
 class VehicleSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = Vehicle
         fields = '__all__'
+
 
 class CourseSerializer(serializers.ModelSerializer):
 
@@ -49,12 +75,16 @@ class CourseSerializer(serializers.ModelSerializer):
 
         return value
 
+
 class EnrollmentSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = Enrollment
         fields = '__all__'
 
+
 class LessonSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = Lesson
         fields = '__all__'
